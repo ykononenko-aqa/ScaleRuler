@@ -30,6 +30,8 @@ import javax.swing.JFileChooser
  * @param northArrow указатель на север или `null`
  * @param measurements размерные линии для нанесения на все фото
  * @param unit единица измерения для подписей линейки
+ * @param lastDirectory последняя использованная папка
+ * @param onDirectorySelected обработчик выбора папки
  * @param onDismiss закрытие диалога
  */
 @Composable
@@ -38,6 +40,8 @@ fun BatchDialog(
     northArrow: NorthArrowData?,
     measurements: List<Measurement>,
     unit: LengthUnit,
+    lastDirectory: String?,
+    onDirectorySelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var sourceDir by remember { mutableStateOf<File?>(null) }
@@ -70,7 +74,11 @@ fun BatchDialog(
                     )
                 }
                 Button(onClick = {
-                    sourceDir = chooseDirectory("Выберите папку с фотографиями")
+                    sourceDir = chooseDirectory(
+                        title = "Выберите папку с фотографиями",
+                        initialDirectory = lastDirectory,
+                        onDirectorySelected = onDirectorySelected
+                    )
                 }) {
                     Text("Выбрать папку-источник")
                 }
@@ -85,7 +93,11 @@ fun BatchDialog(
                     )
                 }
                 Button(onClick = {
-                    targetDir = chooseDirectory("Выберите папку для сохранения")
+                    targetDir = chooseDirectory(
+                        title = "Выберите папку для сохранения",
+                        initialDirectory = lastDirectory,
+                        onDirectorySelected = onDirectorySelected
+                    )
                 }) {
                     Text("Выбрать папку-приёмник")
                 }
@@ -168,16 +180,23 @@ fun BatchDialog(
  * Открывает системный диалог выбора папки.
  *
  * @param title заголовок диалога
+ * @param initialDirectory папка, в которой откроется диалог
+ * @param onDirectorySelected вызывается с выбранной папкой
  * @return выбранная папка или `null`, если пользователь отменил выбор
  */
-private fun chooseDirectory(title: String): File? {
-    val chooser = JFileChooser().apply {
+private fun chooseDirectory(
+    title: String,
+    initialDirectory: String?,
+    onDirectorySelected: (String) -> Unit
+): File? {
+    val directory = initialDirectory?.let(::File)?.takeIf { it.isDirectory }
+    val chooser = JFileChooser(directory).apply {
         dialogTitle = title
         fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
         isAcceptAllFileFilterUsed = false
     }
     return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
-        chooser.selectedFile
+        chooser.selectedFile.also { onDirectorySelected(it.absolutePath) }
     } else {
         null
     }

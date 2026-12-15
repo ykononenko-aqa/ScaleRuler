@@ -18,8 +18,11 @@ import javax.swing.filechooser.FileNameExtensionFilter
  */
 class SwingImageFileService : ImageFileService {
 
-    override fun openImage(): ImageBitmap? {
-        val chooser = JFileChooser().apply {
+    override fun openImage(
+        initialDirectory: File?,
+        onDirectorySelected: (File) -> Unit
+    ): ImageBitmap? {
+        val chooser = JFileChooser(initialDirectory?.takeIf { it.isDirectory }).apply {
             fileFilter = FileNameExtensionFilter(
                 "Изображения (*.jpg, *.jpeg, *.png, *.bmp)",
                 "jpg", "jpeg", "png", "bmp"
@@ -28,8 +31,10 @@ class SwingImageFileService : ImageFileService {
         }
         if (chooser.showOpenDialog(null) != JFileChooser.APPROVE_OPTION) return null
 
+        val file = chooser.selectedFile
+        file.parentFile?.let(onDirectorySelected)
         return try {
-            val bytes = chooser.selectedFile.readBytes()
+            val bytes = file.readBytes()
             SkiaImage.makeFromEncoded(bytes).toComposeImageBitmap()
         } catch (e: Exception) {
             e.printStackTrace()
@@ -42,15 +47,23 @@ class SwingImageFileService : ImageFileService {
         ruler: RulerData?,
         northArrow: NorthArrowData?,
         measurements: List<Measurement>,
-        unit: LengthUnit
+        unit: LengthUnit,
+        initialDirectory: File?,
+        onDirectorySelected: (File) -> Unit
     ): Boolean {
-        val chooser = JFileChooser().apply {
+        val directory = initialDirectory?.takeIf { it.isDirectory }
+        val chooser = JFileChooser(directory).apply {
             fileFilter = FileNameExtensionFilter("PNG (*.png)", "png")
-            selectedFile = File("result.png")
+            selectedFile = if (directory != null) {
+                File(directory, "result.png")
+            } else {
+                File("result.png")
+            }
         }
         if (chooser.showSaveDialog(null) != JFileChooser.APPROVE_OPTION) return false
 
         val file = chooser.selectedFile
+        file.parentFile?.let(onDirectorySelected)
         val out = if (file.extension.isBlank()) File("${file.absolutePath}.png") else file
 
         return try {

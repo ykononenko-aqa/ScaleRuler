@@ -28,7 +28,7 @@ class LoadPhotoButton(
 ) {
 
     override fun perform(session: EditorSession): Boolean {
-        val image = session.fileService.openImage() ?: return false
+        val image = session.openImage() ?: return false
         session.resetForNewPhoto(image)
         return true
     }

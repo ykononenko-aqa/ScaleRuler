@@ -21,6 +21,7 @@ import com.ykononenko.model.MeasurementData
 import com.ykononenko.model.NorthArrowStyle
 import com.ykononenko.model.Point
 import com.ykononenko.model.RulerStyle
+import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,6 +53,7 @@ class EditorSessionTest {
         assertFalse(session.showNorthWarning)
         assertFalse(session.showBatchDialog)
         assertFalse(session.suppressWarnings)
+        assertNull(session.lastDirectory)
     }
 
     @Test
@@ -446,6 +448,84 @@ class EditorSessionTest {
         assertTrue(session.suppressWarnings)
         assertEquals(1, store.saveCalls)
         assertEquals(AppSettings(suppressWarnings = true), store.savedSettings)
+    }
+
+    @Test
+    fun lastDirectoryLoadsFromSettingsStore() {
+        val store = FakeSettingsStore(AppSettings(lastDirectory = "/tmp/photos"))
+
+        val session = EditorSession(
+            FakeImageFileService(),
+            settingsStore = store
+        )
+
+        assertEquals("/tmp/photos", session.lastDirectory)
+    }
+
+    @Test
+    fun updateLastDirectorySavesSettingAndKeepsSuppressWarnings() {
+        val store = FakeSettingsStore(AppSettings(suppressWarnings = true))
+        val session = EditorSession(
+            FakeImageFileService(),
+            settingsStore = store
+        )
+
+        session.updateLastDirectory("/tmp/photos")
+
+        assertEquals("/tmp/photos", session.lastDirectory)
+        assertEquals(
+            AppSettings(suppressWarnings = true, lastDirectory = "/tmp/photos"),
+            store.savedSettings
+        )
+    }
+
+    @Test
+    fun updateSuppressWarningsKeepsLastDirectory() {
+        val store = FakeSettingsStore(AppSettings(lastDirectory = "/tmp/photos"))
+        val session = EditorSession(
+            FakeImageFileService(),
+            settingsStore = store
+        )
+
+        session.updateSuppressWarnings(true)
+
+        assertEquals("/tmp/photos", session.lastDirectory)
+        assertEquals(
+            AppSettings(suppressWarnings = true, lastDirectory = "/tmp/photos"),
+            store.savedSettings
+        )
+    }
+
+    @Test
+    fun openImageUsesLastDirectoryAndRemembersSelectedDirectory() {
+        val store = FakeSettingsStore(AppSettings(lastDirectory = "/tmp/photos"))
+        val service = FakeImageFileService()
+        val selectedDirectory = File("/tmp/selected")
+        service.directoryToReport = selectedDirectory
+        service.imageToOpen = com.ykononenko.testImage()
+        val session = EditorSession(service, settingsStore = store)
+
+        session.press("LoadPhotoButton")
+
+        assertEquals(File("/tmp/photos"), service.lastOpenInitialDirectory)
+        assertEquals(selectedDirectory.absolutePath, session.lastDirectory)
+        assertEquals(selectedDirectory.absolutePath, store.savedSettings?.lastDirectory)
+    }
+
+    @Test
+    fun saveImageUsesLastDirectoryAndRemembersSelectedDirectory() {
+        val store = FakeSettingsStore(AppSettings(lastDirectory = "/tmp/photos"))
+        val service = FakeImageFileService()
+        val selectedDirectory = File("/tmp/selected")
+        val session = sessionWithRuler(service, store)
+        service.directoryToReport = selectedDirectory
+        assertEquals("/tmp/photos", session.lastDirectory)
+
+        assertTrue(session.saveImage())
+
+        assertEquals(File("/tmp/photos"), service.lastSaveInitialDirectory)
+        assertEquals(selectedDirectory.absolutePath, session.lastDirectory)
+        assertEquals(selectedDirectory.absolutePath, store.savedSettings?.lastDirectory)
     }
 
     @Test

@@ -3,7 +3,9 @@ package com.ykononenko.controls
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PropertiesSettingsStoreTest {
@@ -16,6 +18,24 @@ class PropertiesSettingsStoreTest {
         val store = PropertiesSettingsStore(File(tempDir, "settings.properties"))
 
         assertFalse(store.load().suppressWarnings)
+        assertNull(store.load().lastDirectory)
+    }
+
+    @Test
+    fun savesAndLoadsLastDirectory() {
+        val file = File(tempDir, "settings.properties")
+        val store = PropertiesSettingsStore(file)
+
+        store.save(
+            AppSettings(
+                suppressWarnings = true,
+                lastDirectory = tempDir.absolutePath
+            )
+        )
+
+        val loaded = store.load()
+        assertTrue(loaded.suppressWarnings)
+        assertEquals(tempDir.absolutePath, loaded.lastDirectory)
     }
 
     @Test
@@ -35,9 +55,16 @@ class PropertiesSettingsStoreTest {
         val store = PropertiesSettingsStore(file)
         store.save(AppSettings(suppressWarnings = true))
 
-        store.save(AppSettings(suppressWarnings = false))
+        store.save(
+            AppSettings(
+                suppressWarnings = false,
+                lastDirectory = tempDir.absolutePath
+            )
+        )
 
-        assertFalse(store.load().suppressWarnings)
+        val loaded = store.load()
+        assertFalse(loaded.suppressWarnings)
+        assertEquals(tempDir.absolutePath, loaded.lastDirectory)
     }
 
     @Test
@@ -58,5 +85,6 @@ class PropertiesSettingsStoreTest {
         val store = PropertiesSettingsStore(file)
 
         assertFalse(store.load().suppressWarnings)
+        assertNull(store.load().lastDirectory)
     }
 }

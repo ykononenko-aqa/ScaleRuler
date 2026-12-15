@@ -86,6 +86,8 @@ fun App(onExit: () -> Unit = {}) {
                 northArrow = session.northArrow,
                 measurements = session.measurements.items,
                 unit = session.unit,
+                lastDirectory = session.lastDirectory,
+                onDirectorySelected = session::updateLastDirectory,
                 onDismiss = { session.dismissBatch() }
             )
         }

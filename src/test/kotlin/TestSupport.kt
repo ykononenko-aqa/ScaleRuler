@@ -21,6 +21,7 @@ import com.ykononenko.model.NorthArrowData
 import com.ykononenko.model.Point
 import com.ykononenko.model.RulerData
 import org.jetbrains.skia.Surface
+import java.io.File
 
 fun testImage(width: Int = 200, height: Int = 100): ImageBitmap {
     val surface = Surface.makeRasterN32Premul(width, height)
@@ -35,6 +36,12 @@ class FakeImageFileService(
     var imageToOpen: ImageBitmap? = null,
     var saveResult: Boolean = true
 ) : ImageFileService {
+
+    var directoryToReport: File? = null
+    var lastOpenInitialDirectory: File? = null
+        private set
+    var lastSaveInitialDirectory: File? = null
+        private set
 
     var saveCalls: Int = 0
         private set
@@ -54,15 +61,26 @@ class FakeImageFileService(
     var savedMeasurements: List<Measurement> = emptyList()
         private set
 
-    override fun openImage(): ImageBitmap? = imageToOpen
+    override fun openImage(
+        initialDirectory: File?,
+        onDirectorySelected: (File) -> Unit
+    ): ImageBitmap? {
+        lastOpenInitialDirectory = initialDirectory
+        directoryToReport?.let(onDirectorySelected)
+        return imageToOpen
+    }
 
     override fun saveImage(
         image: ImageBitmap,
         ruler: RulerData?,
         northArrow: NorthArrowData?,
         measurements: List<Measurement>,
-        unit: LengthUnit
+        unit: LengthUnit,
+        initialDirectory: File?,
+        onDirectorySelected: (File) -> Unit
     ): Boolean {
+        lastSaveInitialDirectory = initialDirectory
+        directoryToReport?.let(onDirectorySelected)
         saveCalls += 1
         savedImage = image
         savedRuler = ruler

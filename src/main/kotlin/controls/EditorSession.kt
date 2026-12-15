@@ -27,6 +27,7 @@ import com.ykononenko.utils.isDecimalInput
 import com.ykononenko.utils.isIntegerInput
 import com.ykononenko.utils.parsePositiveFloat
 import com.ykononenko.utils.parsePositiveInt
+import java.io.File
 
 /**
  * Единое изменяемое состояние приложения.
@@ -45,12 +46,18 @@ class EditorSession(
     private val settingsStore: SettingsStore = PropertiesSettingsStore()
 ) {
 
+    private var settings: AppSettings = settingsStore.load()
+
     /** Текущее состояние сценария. */
     var appState: AppState by mutableStateOf(AppState.IDLE)
         private set
 
     /** Отключены ли информационные предупреждения. */
-    var suppressWarnings: Boolean by mutableStateOf(settingsStore.load().suppressWarnings)
+    var suppressWarnings: Boolean by mutableStateOf(settings.suppressWarnings)
+        private set
+
+    /** Последняя папка, в которой пользователь выбирал файлы или папки. */
+    var lastDirectory: String? by mutableStateOf(settings.lastDirectory)
         private set
 
     /** Загруженное изображение или `null`. */
@@ -220,6 +227,16 @@ class EditorSession(
     }
 
     /**
+     * Открывает диалог выбора изображения с последней использованной папкой.
+     *
+     * @return загруженное изображение или `null`
+     */
+    fun openImage(): ImageBitmap? = fileService.openImage(
+        initialDirectory = lastDirectory?.let(::File),
+        onDirectorySelected = { updateLastDirectory(it.absolutePath) }
+    )
+
+    /**
      * Сохраняет текущее изображение с линейкой и указателем.
      *
      * @return `true`, если файл сохранён
@@ -231,7 +248,9 @@ class EditorSession(
             ruler = ruler,
             northArrow = northArrow,
             measurements = measurements.items,
-            unit = unit
+            unit = unit,
+            initialDirectory = lastDirectory?.let(::File),
+            onDirectorySelected = { updateLastDirectory(it.absolutePath) }
         )
     }
 
@@ -385,7 +404,21 @@ class EditorSession(
     /** Включает или отключает показ информационных предупреждений. */
     fun updateSuppressWarnings(value: Boolean) {
         suppressWarnings = value
-        settingsStore.save(AppSettings(suppressWarnings = value))
+        saveSettings()
+    }
+
+    /** Запоминает последнюю папку, выбранную в диалогах файлов. */
+    fun updateLastDirectory(path: String) {
+        lastDirectory = path
+        saveSettings()
+    }
+
+    private fun saveSettings() {
+        settings = AppSettings(
+            suppressWarnings = suppressWarnings,
+            lastDirectory = lastDirectory
+        )
+        settingsStore.save(settings)
     }
 
     /** Устанавливает стиль отрисовки линейки. */
