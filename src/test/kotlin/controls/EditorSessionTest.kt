@@ -12,6 +12,7 @@ import com.ykononenko.sessionWithMeasurement
 import com.ykononenko.sessionWithNorth
 import com.ykononenko.sessionWithPoints
 import com.ykononenko.sessionWithRuler
+import com.ykononenko.sessionWithRulerAndNorth
 import com.ykononenko.state.AppState
 import com.ykononenko.model.Corner
 import com.ykononenko.model.LengthUnit
@@ -50,8 +51,8 @@ class EditorSessionTest {
         assertNull(session.points.pendingPoint)
         assertNull(session.points.point1)
         assertNull(session.points.point2)
-        assertFalse(session.showNorthWarning)
-        assertFalse(session.showBatchDialog)
+        assertNull(session.activeDialog)
+        assertNull(session.visibleDialog)
         assertFalse(session.suppressWarnings)
         assertNull(session.lastDirectory)
     }
@@ -65,7 +66,7 @@ class EditorSessionTest {
         session.updateScaleText("2")
 
         val image = com.ykononenko.testImage()
-        service.imageToOpen = image
+        service.openResult = OpenImageResult.Success(image)
         session.press("LoadPhotoButton")
 
         assertEquals(AppState.PHOTO_LOADED, session.appState)
@@ -79,13 +80,24 @@ class EditorSessionTest {
 
     @Test
     fun loadPhotoCancelledLeavesStateAndImageUnchanged() {
-        val service = FakeImageFileService(imageToOpen = null)
+        val service = FakeImageFileService(openResult = OpenImageResult.Cancelled)
         val session = EditorSession(service, settingsStore = FakeSettingsStore())
 
         session.press("LoadPhotoButton")
 
         assertEquals(AppState.IDLE, session.appState)
         assertNull(session.image)
+    }
+
+    @Test
+    fun publicGettersReflectStateChanges() {
+        val session = awaitingPoint1Session()
+
+        session.updateMmText("10")
+        session.setPendingPoint(Point(1f, 2f))
+
+        assertEquals("10", session.mmText)
+        assertEquals(Point(1f, 2f), session.points.pendingPoint)
     }
 
     @Test
@@ -157,6 +169,17 @@ class EditorSessionTest {
     }
 
     @Test
+    fun commitPendingPointRejectsUnknownNumber() {
+        val session = awaitingPoint1Session()
+        session.setPendingPoint(Point(10f, 20f))
+
+        assertFalse(session.commitPendingPoint(3))
+        assertNull(session.points.point1)
+        assertNull(session.points.point2)
+        assertEquals(Point(10f, 20f), session.points.pendingPoint)
+    }
+
+    @Test
     fun buildRulerFromInputsCreatesRulerAndClearsPoints() {
         val session = sessionWithPoints()
         assertEquals(AppState.POINTS_SET, session.appState)
@@ -213,12 +236,12 @@ class EditorSessionTest {
     fun createNorthArrowHidesWarningAndKeepsState() {
         val session = photoLoadedSession()
         session.requestAddNorth()
-        assertTrue(session.showNorthWarning)
+        assertEquals(SessionDialog.NorthArrow, session.visibleDialog)
 
         assertTrue(session.createNorthArrow())
 
         assertNotNull(session.northArrow)
-        assertFalse(session.showNorthWarning)
+        assertNull(session.visibleDialog)
         assertEquals(AppState.PHOTO_LOADED, session.appState)
         assertNull(session.ruler)
     }
@@ -242,7 +265,7 @@ class EditorSessionTest {
         val state = session.appState
         val ruler = session.ruler
 
-        assertTrue(session.saveImage())
+        assertTrue(session.saveImage() is ImageOperationResult.Success)
 
         assertEquals(1, service.saveCalls)
         assertTrue(service.savedImage === session.image)
@@ -254,14 +277,48 @@ class EditorSessionTest {
 
     @Test
     fun saveImageCancelledKeepsState() {
-        val service = FakeImageFileService(saveResult = false)
+        val service = FakeImageFileService(saveResult = ImageOperationResult.Cancelled)
         val session = sessionWithRuler(service)
         val state = session.appState
 
-        assertFalse(session.saveImage())
+        assertEquals(ImageOperationResult.Cancelled, session.saveImage())
 
         assertEquals(1, service.saveCalls)
         assertEquals(state, session.appState)
+        assertNull(session.lastError)
+    }
+
+    @Test
+    fun saveImageFailureStoresUserMessageAndPreservesCause() {
+        val cause = IllegalStateException("disk full")
+        val service = FakeImageFileService(
+            saveResult = ImageOperationResult.Failure("Не удалось сохранить файл", cause)
+        )
+        val session = sessionWithRuler(service)
+
+        val result = session.saveImage()
+
+        assertEquals(ImageOperationResult.Failure("Не удалось сохранить файл", cause), result)
+        assertEquals("Не удалось сохранить файл", session.lastError)
+        session.dismissError()
+        assertNull(session.lastError)
+    }
+
+    @Test
+    fun openImageFailureStoresMessageAndDoesNotResetPhoto() {
+        val session = sessionWithRuler()
+        val state = session.appState
+        val ruler = session.ruler
+        session.fileService.let { service ->
+            (service as FakeImageFileService).openResult =
+                OpenImageResult.Failure("Не удалось открыть файл")
+        }
+
+        session.press("LoadPhotoButton")
+
+        assertEquals(state, session.appState)
+        assertEquals(ruler, session.ruler)
+        assertEquals("Не удалось открыть файл", session.lastError)
     }
 
     @Test
@@ -400,11 +457,11 @@ class EditorSessionTest {
         val state = session.appState
 
         session.requestAddNorth()
-        assertTrue(session.showNorthWarning)
+        assertEquals(SessionDialog.NorthArrow, session.visibleDialog)
         assertEquals(state, session.appState)
 
         session.dismissNorthWarning()
-        assertFalse(session.showNorthWarning)
+        assertNull(session.visibleDialog)
         assertEquals(state, session.appState)
     }
 
@@ -414,11 +471,11 @@ class EditorSessionTest {
         val state = session.appState
 
         session.requestBatch()
-        assertTrue(session.showBatchDialog)
+        assertEquals(SessionDialog.Batch, session.visibleDialog)
         assertEquals(state, session.appState)
 
         session.dismissBatch()
-        assertFalse(session.showBatchDialog)
+        assertNull(session.visibleDialog)
         assertEquals(state, session.appState)
     }
 
@@ -502,7 +559,7 @@ class EditorSessionTest {
         val service = FakeImageFileService()
         val selectedDirectory = File("/tmp/selected")
         service.directoryToReport = selectedDirectory
-        service.imageToOpen = com.ykononenko.testImage()
+        service.openResult = OpenImageResult.Success(com.ykononenko.testImage())
         val session = EditorSession(service, settingsStore = store)
 
         session.press("LoadPhotoButton")
@@ -521,7 +578,7 @@ class EditorSessionTest {
         service.directoryToReport = selectedDirectory
         assertEquals("/tmp/photos", session.lastDirectory)
 
-        assertTrue(session.saveImage())
+        assertTrue(session.saveImage() is ImageOperationResult.Success)
 
         assertEquals(File("/tmp/photos"), service.lastSaveInitialDirectory)
         assertEquals(selectedDirectory.absolutePath, session.lastDirectory)
@@ -586,6 +643,17 @@ class EditorSessionTest {
         assertFalse(session.commitMeasurementPoint(2))
         assertNull(session.measurements.point1)
         assertEquals(Point(5f, 5f), session.measurements.pendingPoint)
+    }
+
+    @Test
+    fun measurementCommitRejectsUnknownNumber() {
+        val session = measuringSession()
+
+        session.setMeasurementPoint(Point(5f, 5f))
+        assertFalse(session.commitMeasurementPoint(3))
+        assertEquals(Point(5f, 5f), session.measurements.pendingPoint)
+        assertNull(session.measurements.point1)
+        assertTrue(session.measurements.items.isEmpty())
     }
 
     @Test
@@ -724,12 +792,28 @@ class EditorSessionTest {
     }
 
     @Test
+    fun resetForNewPhotoKeepsToolSettings() {
+        val store = FakeSettingsStore(AppSettings(suppressWarnings = true))
+        val session = sessionWithRulerAndNorth(settingsStore = store)
+        session.selectMeasurementColor(MeasurementColor.WHITE)
+        session.updateMeasurementFontSize(24f)
+        session.selectNorthStyle(NorthArrowStyle.WHITE)
+
+        session.resetForNewPhoto(com.ykononenko.testImage(300, 150))
+
+        assertTrue(session.suppressWarnings)
+        assertEquals(MeasurementColor.WHITE, session.measurementColor)
+        assertEquals(24f, session.measurementFontSize)
+        assertEquals(NorthArrowStyle.WHITE, session.northStyle)
+    }
+
+    @Test
     fun saveImagePassesMeasurementsWithTheirFontSizes() {
         val service = FakeImageFileService()
         val session = sessionWithMeasurement(service)
         session.updateMeasurementFontSize(22f)
 
-        assertTrue(session.saveImage())
+        assertTrue(session.saveImage() is ImageOperationResult.Success)
 
         assertEquals(session.measurements.items, service.savedMeasurements)
         assertEquals(22f, service.savedMeasurements.single().fontSizePx)

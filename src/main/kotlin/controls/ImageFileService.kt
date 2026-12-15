@@ -19,13 +19,12 @@ interface ImageFileService {
      *
      * @param initialDirectory папка, в которой откроется диалог
      * @param onDirectorySelected вызывается с папкой выбранного файла
-     * @return загруженное изображение или `null`, если пользователь отменил
-     *   выбор либо файл не удалось прочитать
+     * @return результат загрузки: изображение, отмена или ошибка чтения
      */
     fun openImage(
         initialDirectory: File?,
         onDirectorySelected: (File) -> Unit
-    ): ImageBitmap?
+    ): OpenImageResult
 
     /**
      * Открывает диалог сохранения и записывает изображение вместе с линейкой,
@@ -33,7 +32,7 @@ interface ImageFileService {
      *
      * @param initialDirectory папка, в которой откроется диалог
      * @param onDirectorySelected вызывается с папкой выбранного файла
-     * @return `true`, если файл успешно сохранён; иначе `false`
+     * @return результат сохранения: успех, отмена или ошибка записи
      */
     fun saveImage(
         image: ImageBitmap,
@@ -43,5 +42,5 @@ interface ImageFileService {
         unit: LengthUnit,
         initialDirectory: File?,
         onDirectorySelected: (File) -> Unit
-    ): Boolean
+    ): ImageOperationResult
 }

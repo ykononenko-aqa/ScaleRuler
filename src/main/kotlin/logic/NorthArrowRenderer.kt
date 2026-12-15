@@ -3,7 +3,6 @@ package com.ykononenko.logic
 import com.ykononenko.model.NorthArrowData
 import com.ykononenko.model.NorthArrowStyle
 import org.jetbrains.skia.Canvas as SkiaCanvas
-import org.jetbrains.skia.Color
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.PaintMode
@@ -130,8 +129,8 @@ object NorthArrowRenderer {
      * @return цвет в формате Skia
      */
     private fun colorOf(style: NorthArrowStyle): Int = when (style) {
-        NorthArrowStyle.BLACK -> Color.makeRGB(0, 0, 0)
-        NorthArrowStyle.WHITE -> Color.makeRGB(255, 255, 255)
+        NorthArrowStyle.BLACK -> RenderColors.BLACK
+        NorthArrowStyle.WHITE -> RenderColors.WHITE
     }
 
     /** Буква, отмечающая север. */

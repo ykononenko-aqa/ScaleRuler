@@ -6,6 +6,7 @@ import com.ykononenko.controls.ControlRow
 import com.ykononenko.controls.EditorSession
 import com.ykononenko.controls.StateButton
 import com.ykononenko.state.AppState
+import com.ykononenko.state.AppStateGroups
 
 /** Рассчитывает масштаб и создаёт линейку по введённым параметрам. */
 class BuildRulerButton(
@@ -14,7 +15,7 @@ class BuildRulerButton(
     order: Int = 40
 ) : StateButton(
     title = "Рассчитать и вывести линейку",
-    from = setOf(AppState.POINTS_SET),
+    from = AppStateGroups.CAN_BUILD_RULER,
     to = AppState.RULER_PLACED,
     size = size,
     row = row,

@@ -4,8 +4,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.ykononenko.controls.ControlRow
 import com.ykononenko.controls.EditorSession
-import com.ykononenko.controls.StateButton
-import com.ykononenko.state.AppState
+import com.ykononenko.state.AppStateGroups
 
 /**
  * Фиксирует первую или вторую точку размерной линии.
@@ -13,13 +12,14 @@ import com.ykononenko.state.AppState
  * @param number номер точки: `1` или `2`
  */
 class SaveMeasurementPointButton(
-    private val number: Int,
+    number: Int,
     size: DpSize = DpSize(180.dp, 48.dp),
     row: ControlRow = ControlRow.PRIMARY,
     order: Int = 30
-) : StateButton(
+) : PointCommitButton(
+    number = number,
     title = if (number == 1) "Сохранить первую точку" else "Сохранить вторую точку",
-    from = setOf(AppState.MEASURING),
+    from = AppStateGroups.CAN_MEASURE,
     size = size,
     row = row,
     order = order
@@ -32,6 +32,6 @@ class SaveMeasurementPointButton(
             session.measurements.point1 != null
         }
 
-    override fun perform(session: EditorSession): Boolean =
+    override fun commit(session: EditorSession, number: Int): Boolean =
         session.commitMeasurementPoint(number)
 }

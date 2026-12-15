@@ -5,7 +5,7 @@ import androidx.compose.ui.unit.dp
 import com.ykononenko.controls.ControlRow
 import com.ykononenko.controls.EditorSession
 import com.ykononenko.controls.StateButton
-import com.ykononenko.state.AppState
+import com.ykononenko.state.AppStateGroups
 
 /** Открывает диалог пакетной обработки. */
 class BatchButton(
@@ -14,7 +14,7 @@ class BatchButton(
     order: Int = 40
 ) : StateButton(
     title = "Пакетная обработка",
-    from = setOf(AppState.RULER_PLACED, AppState.NORTH_PLACED, AppState.MEASURING),
+    from = AppStateGroups.CAN_BATCH,
     size = size,
     row = row,
     order = order

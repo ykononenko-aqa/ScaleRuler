@@ -2,66 +2,116 @@ package com.ykononenko.controls
 
 import com.ykononenko.measuringSession
 import com.ykononenko.photoLoadedSession
+import com.ykononenko.sessionWithRuler
+import com.ykononenko.testImage
+import com.ykononenko.model.Point
 import kotlin.test.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class WarningTest {
 
     @Test
-    fun northArrowWarningIsHiddenUntilTriggered() {
+    fun noDialogIsVisibleByDefault() {
         val session = photoLoadedSession()
 
-        assertFalse(NorthArrowWarning.shouldShow(session))
+        assertNull(session.activeDialog)
+        assertNull(session.visibleDialog)
     }
 
     @Test
-    fun northArrowWarningIsShownWhenTriggeredAndWarningsEnabled() {
+    fun northArrowDialogIsShownWhenRequested() {
         val session = photoLoadedSession()
+
         session.requestAddNorth()
 
-        assertTrue(NorthArrowWarning.shouldShow(session))
+        assertEquals(SessionDialog.NorthArrow, session.activeDialog)
+        assertEquals(SessionDialog.NorthArrow, session.visibleDialog)
     }
 
     @Test
-    fun northArrowWarningIsHiddenWhenWarningsSuppressed() {
+    fun suppressWarningsHidesWarningButKeepsItUnavailableUntilReenabled() {
         val session = photoLoadedSession()
         session.requestAddNorth()
         session.updateSuppressWarnings(true)
 
-        assertFalse(NorthArrowWarning.shouldShow(session))
+        assertEquals(SessionDialog.NorthArrow, session.activeDialog)
+        assertNull(session.visibleDialog)
+
+        session.updateSuppressWarnings(false)
+
+        assertEquals(SessionDialog.NorthArrow, session.visibleDialog)
     }
 
     @Test
-    fun measurementModeWarningIsHiddenUntilTriggered() {
-        val session = com.ykononenko.sessionWithRuler()
-
-        assertFalse(MeasurementModeWarning.shouldShow(session))
+    fun measurementModeDialogIsShownWhenRequested() {
+        val session = sessionWithRuler()
 
         session.requestMeasurementMode()
 
-        assertTrue(MeasurementModeWarning.shouldShow(session))
+        assertEquals(SessionDialog.MeasurementMode, session.visibleDialog)
     }
 
     @Test
-    fun measurementModeWarningIsHiddenWhenWarningsSuppressed() {
-        val session = com.ykononenko.sessionWithRuler()
-        session.requestMeasurementMode()
-        session.updateSuppressWarnings(true)
-
-        assertFalse(MeasurementModeWarning.shouldShow(session))
-    }
-
-    @Test
-    fun measurementDeleteWarningIsShownAndCanBeSuppressed() {
+    fun measurementDeleteDialogIsShownWhenRequestedAndCanBeSuppressed() {
         val session = measuringSession()
-        session.setMeasurementPoint(com.ykononenko.model.Point(1f, 2f))
+        session.setMeasurementPoint(Point(1f, 2f))
         session.requestDeleteMeasurement()
 
-        assertTrue(MeasurementDeleteWarning.shouldShow(session))
+        assertEquals(SessionDialog.MeasurementDelete, session.visibleDialog)
 
         session.updateSuppressWarnings(true)
 
-        assertFalse(MeasurementDeleteWarning.shouldShow(session))
+        assertNull(session.visibleDialog)
+    }
+
+    @Test
+    fun requestDeleteMeasurementDoesNothingWhenNothingToDelete() {
+        val session = measuringSession()
+
+        session.requestDeleteMeasurement()
+
+        assertNull(session.activeDialog)
+    }
+
+    @Test
+    fun newRequestReplacesPreviousDialog() {
+        val session = sessionWithRuler()
+        session.requestAddNorth()
+        session.requestBatch()
+
+        assertEquals(SessionDialog.Batch, session.activeDialog)
+        assertEquals(SessionDialog.Batch, session.visibleDialog)
+    }
+
+    @Test
+    fun dismissDialogClearsActiveDialog() {
+        val session = photoLoadedSession()
+        session.requestAddNorth()
+
+        session.dismissDialog()
+
+        assertNull(session.activeDialog)
+        assertNull(session.visibleDialog)
+    }
+
+    @Test
+    fun suppressWarningsDoesNotHideBatchDialog() {
+        val session = sessionWithRuler()
+        session.updateSuppressWarnings(true)
+        session.requestBatch()
+
+        assertEquals(SessionDialog.Batch, session.visibleDialog)
+    }
+
+    @Test
+    fun resetForNewPhotoClearsActiveDialog() {
+        val session = photoLoadedSession()
+        session.requestAddNorth()
+
+        session.resetForNewPhoto(testImage(300, 150))
+
+        assertNull(session.activeDialog)
+        assertNull(session.visibleDialog)
     }
 }

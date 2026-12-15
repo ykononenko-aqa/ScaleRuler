@@ -2,7 +2,6 @@ package com.ykononenko.logic
 
 import com.ykononenko.model.RulerData
 import org.jetbrains.skia.Canvas as SkiaCanvas
-import org.jetbrains.skia.Color
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.PaintMode
 import org.jetbrains.skia.Rect
@@ -31,7 +30,7 @@ class BlocksRulerRenderer(private val outsideColor: Int) : BaseRulerRenderer() {
      * последнего деления рисуется белым, чтобы быть различимой на её фоне.
      */
     override fun lastDivisionLabelColor(ruler: RulerData): Int =
-        if ((ruler.cellCount - 1) % 2 != 0) Color.makeRGB(255, 255, 255) else labelColor
+        if ((ruler.cellCount - 1) % 2 != 0) RenderColors.WHITE else labelColor
 
     /**
      * Прямоугольник одной клетки линейки в пикселях изображения.
@@ -51,10 +50,10 @@ class BlocksRulerRenderer(private val outsideColor: Int) : BaseRulerRenderer() {
     )
 
     override fun drawBody(canvas: SkiaCanvas, ruler: RulerData, scale: Float) {
-        val blackPaint = Paint().apply { color = Color.makeRGB(0, 0, 0) }
-        val whitePaint = Paint().apply { color = Color.makeRGB(255, 255, 255) }
+        val blackPaint = Paint().apply { color = RenderColors.BLACK }
+        val whitePaint = Paint().apply { color = RenderColors.WHITE }
         val borderPaint = Paint().apply {
-            color = Color.makeRGB(0, 0, 0)
+            color = RenderColors.BLACK
             mode = PaintMode.STROKE
             strokeWidth = 0.5f / scale
         }

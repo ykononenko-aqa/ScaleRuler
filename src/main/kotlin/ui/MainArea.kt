@@ -44,7 +44,7 @@ fun MainArea(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xFFE0E0E0))
+            .background(AppColors.MAIN_AREA_BACKGROUND)
             .onSizeChanged {
                 session.updateCanvasSize(Size(it.width.toFloat(), it.height.toFloat()))
             },

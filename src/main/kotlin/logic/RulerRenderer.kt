@@ -5,7 +5,6 @@ import com.ykononenko.model.RulerData
 import com.ykononenko.model.RulerOrientation
 import com.ykononenko.model.RulerStyle
 import org.jetbrains.skia.Canvas as SkiaCanvas
-import org.jetbrains.skia.Color
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.TextLine
@@ -96,7 +95,7 @@ abstract class BaseRulerRenderer : RulerRenderer {
      * самой линейки, чтобы подписи совпадали с ней.
      */
     protected open val labelColor: Int
-        get() = Color.makeRGB(0, 0, 0)
+        get() = RenderColors.BLACK
 
     /**
      * Цвет подписи последнего деления. По умолчанию совпадает с [labelColor];
@@ -125,22 +124,13 @@ abstract class BaseRulerRenderer : RulerRenderer {
 
         val rh = ruler.heightMm * ruler.scalePxPerMm
         val font = Font(labelTypeface, labelFontSize(rh)).apply { isEmboldened = true }
-        val availablePx = if (ruler.cellCount <= 1) {
-            ruler.lengthMm * ruler.scalePxPerMm
-        } else {
-            ruler.scalePerCell * ruler.scalePxPerMm
-        }
-        val fitLimit = availablePx * LABEL_FIT_FRACTION
-        val heightOverflows = labelHeightOverflows(font.size, rh)
-
-        val firstWidth = measureWidth(firstLabelText(ruler), font)
-        val start = if (ruler.cellCount <= 1 || (!heightOverflows && firstWidth <= fitLimit)) {
+        val metrics = labelMetrics(ruler, unit, scale = 1f, font = font)
+        val start = if (ruler.cellCount <= 1 || !metrics.firstOutside()) {
             0f
         } else {
-            firstWidth
+            metrics.firstWidth
         }
-        val lastWidth = measureWidth(lastLabelText(ruler, unit), font)
-        val end = if (heightOverflows || lastWidth > fitLimit) lastWidth else 0f
+        val end = if (metrics.lastOutside()) metrics.lastWidth else 0f
 
         return LabelOverflow(start, end)
     }
@@ -242,57 +232,99 @@ abstract class BaseRulerRenderer : RulerRenderer {
         originY: Float
     ) {
         val rh = ruler.heightMm * ruler.scalePxPerMm * scale
-        val fontSize = labelFontSize(rh)
-        val stepPx = ruler.scalePerCell * ruler.scalePxPerMm * scale
-
-        val font = Font(labelTypeface, fontSize).apply { isEmboldened = true }
-        val heightOverflows = labelHeightOverflows(fontSize, rh)
-        val baselineY = originY + rh - 2f
+        val font = Font(labelTypeface, labelFontSize(rh)).apply { isEmboldened = true }
+        val metrics = labelMetrics(ruler, unit, scale, font)
+        val baselineY = originY + metrics.rulerHeightPx - 2f
         val insidePaint = Paint().apply { color = labelColor }
         val lastInsidePaint = Paint().apply { color = lastDivisionLabelColor(ruler) }
         val outsidePaint = Paint().apply { color = outsideLabelColor() }
 
         if (ruler.cellCount <= 1) {
             // Единственное деление — подписываем только его, с единицей измерения
-            val text = lastLabelText(ruler, unit)
-            val lastEdgeX = originX + stepPx
-            val availablePx = ruler.lengthMm * ruler.scalePxPerMm * scale
-            if (movesOverflowingOutside &&
-                (heightOverflows || measureWidth(text, font) > availablePx * LABEL_FIT_FRACTION)
-            ) {
-                drawLabel(canvas, text, lastEdgeX, baselineY, font, outsidePaint, alignLeft = true)
+            val lastEdgeX = originX + metrics.stepPx
+            if (movesOverflowingOutside && metrics.lastOutside()) {
+                drawLabel(
+                    canvas, metrics.lastText, lastEdgeX, baselineY, font, outsidePaint,
+                    alignLeft = true
+                )
             } else {
-                drawLabel(canvas, text, lastEdgeX, baselineY, font, lastInsidePaint)
+                drawLabel(canvas, metrics.lastText, lastEdgeX, baselineY, font, lastInsidePaint)
             }
             return
         }
 
-        val oneShift = fontSize * LABEL_ONE_LEFT_SHIFT_FRACTION
+        val oneShift = metrics.fontSize * LABEL_ONE_LEFT_SHIFT_FRACTION
 
         // Первое деление — только число
-        val firstText = firstLabelText(ruler)
-        if (movesOverflowingOutside &&
-            (heightOverflows || measureWidth(firstText, font) > stepPx * LABEL_FIT_FRACTION)
-        ) {
+        if (movesOverflowingOutside && metrics.firstOutside()) {
             // Не помещается — выносим за левый конец линейки
-            drawLabel(canvas, firstText, originX, baselineY, font, outsidePaint)
+            drawLabel(canvas, metrics.firstText, originX, baselineY, font, outsidePaint)
         } else {
             // Внутри первой ячейки, прижато к правому краю и чуть отодвинуто влево
-            drawLabel(canvas, firstText, originX + stepPx - oneShift, baselineY, font, insidePaint)
+            drawLabel(
+                canvas, metrics.firstText, originX + metrics.stepPx - oneShift,
+                baselineY, font, insidePaint
+            )
         }
 
         // Последнее деление — число с единицей измерения
-        val lastText = lastLabelText(ruler, unit)
-        val lastEdgeX = originX + ruler.cellCount * stepPx
-        if (movesOverflowingOutside &&
-            (heightOverflows || measureWidth(lastText, font) > stepPx * LABEL_FIT_FRACTION)
-        ) {
+        val lastEdgeX = originX + ruler.cellCount * metrics.stepPx
+        if (movesOverflowingOutside && metrics.lastOutside()) {
             // Не помещается — выносим за правый конец линейки
-            drawLabel(canvas, lastText, lastEdgeX, baselineY, font, outsidePaint, alignLeft = true)
+            drawLabel(
+                canvas, metrics.lastText, lastEdgeX, baselineY, font, outsidePaint,
+                alignLeft = true
+            )
         } else {
             // Внутри последней ячейки, прижато к правому краю
-            drawLabel(canvas, lastText, lastEdgeX, baselineY, font, lastInsidePaint)
+            drawLabel(canvas, metrics.lastText, lastEdgeX, baselineY, font, lastInsidePaint)
         }
+    }
+
+    /** Метрики подписей, вычисляемые один раз для выбора позиции и отрисовки. */
+    private data class LabelMetrics(
+        val rulerHeightPx: Float,
+        val stepPx: Float,
+        val availablePx: Float,
+        val fontSize: Float,
+        val firstText: String,
+        val lastText: String,
+        val firstWidth: Float,
+        val lastWidth: Float,
+        val heightOverflows: Boolean,
+        val fitPx: Float
+    ) {
+
+        fun firstOutside(): Boolean =
+            heightOverflows || firstWidth > fitPx * LABEL_FIT_FRACTION
+
+        fun lastOutside(): Boolean =
+            heightOverflows || lastWidth > fitPx * LABEL_FIT_FRACTION
+    }
+
+    private fun labelMetrics(
+        ruler: RulerData,
+        unit: LengthUnit,
+        scale: Float,
+        font: Font
+    ): LabelMetrics {
+        val rulerHeightPx = ruler.heightMm * ruler.scalePxPerMm * scale
+        val stepPx = ruler.scalePerCell * ruler.scalePxPerMm * scale
+        val availablePx = ruler.lengthMm * ruler.scalePxPerMm * scale
+        val firstText = firstLabelText(ruler)
+        val lastText = lastLabelText(ruler, unit)
+        return LabelMetrics(
+            rulerHeightPx = rulerHeightPx,
+            stepPx = stepPx,
+            availablePx = availablePx,
+            fontSize = font.size,
+            firstText = firstText,
+            lastText = lastText,
+            firstWidth = measureWidth(firstText, font),
+            lastWidth = measureWidth(lastText, font),
+            heightOverflows = labelHeightOverflows(font.size, rulerHeightPx),
+            fitPx = if (ruler.cellCount <= 1) availablePx else stepPx
+        )
     }
 
     /**
@@ -311,11 +343,11 @@ abstract class BaseRulerRenderer : RulerRenderer {
         fontSize > rulerHeightPx * LABEL_FIT_FRACTION
 
     /** Текст подписи первого деления — только число, без единицы. */
-    private fun firstLabelText(ruler: RulerData): String = formatValue(ruler.scalePerCell)
+    private fun firstLabelText(ruler: RulerData): String = formatRulerValue(ruler.scalePerCell)
 
     /** Текст подписи последнего деления — число с единицей измерения. */
     private fun lastLabelText(ruler: RulerData, unit: LengthUnit): String =
-        "${formatValue(ruler.lengthMm)} ${unit.label}"
+        "${formatRulerValue(ruler.lengthMm)} ${unit.label}"
 
     /** Ширина строки при заданном шрифте. */
     private fun measureWidth(text: String, font: Font): Float {
@@ -324,18 +356,6 @@ abstract class BaseRulerRenderer : RulerRenderer {
             return line.width
         } finally {
             line.close()
-        }
-    }
-
-    /**
-     * Форматирует значение подписи: целое — без дробной части, дробное — без
-     * лишних нулей в конце.
-     */
-    private fun formatValue(value: Float): String {
-        return if (value == value.toLong().toFloat()) {
-            value.toLong().toString()
-        } else {
-            value.toString().trimEnd('0').trimEnd('.')
         }
     }
 
@@ -401,16 +421,16 @@ abstract class BaseRulerRenderer : RulerRenderer {
 object RulerRenderers {
 
     /** Рендерер чередующихся чёрно-белых клеток с чёрными подписями за линейкой. */
-    private val blocks = BlocksRulerRenderer(Color.makeRGB(0, 0, 0))
+    private val blocks = BlocksRulerRenderer(RenderColors.BLACK)
 
     /** Рендерер чередующихся чёрно-белых клеток с белыми подписями за линейкой. */
-    private val blocksWhiteLabels = BlocksRulerRenderer(Color.makeRGB(255, 255, 255))
+    private val blocksWhiteLabels = BlocksRulerRenderer(RenderColors.WHITE)
 
     /** Рендерер полосы снизу с чёрными зарубками. */
-    private val barBlack = BarRulerRenderer(Color.makeRGB(0, 0, 0))
+    private val barBlack = BarRulerRenderer(RenderColors.BLACK)
 
     /** Рендерер полосы снизу с белыми зарубками. */
-    private val barWhite = BarRulerRenderer(Color.makeRGB(255, 255, 255))
+    private val barWhite = BarRulerRenderer(RenderColors.WHITE)
 
     /**
      * Возвращает рендерер для заданного стиля.

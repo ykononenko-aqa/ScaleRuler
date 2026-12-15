@@ -7,6 +7,8 @@ import com.ykononenko.controls.ButtonControl
 import com.ykononenko.controls.Control
 import com.ykononenko.controls.EditorSession
 import com.ykononenko.controls.ImageFileService
+import com.ykononenko.controls.ImageOperationResult
+import com.ykononenko.controls.OpenImageResult
 import com.ykononenko.controls.SettingsStore
 import com.ykononenko.controls.buttons.BuildRulerButton
 import com.ykononenko.controls.buttons.ConfirmAddNorthButton
@@ -33,8 +35,8 @@ fun testImage(width: Int = 200, height: Int = 100): ImageBitmap {
 }
 
 class FakeImageFileService(
-    var imageToOpen: ImageBitmap? = null,
-    var saveResult: Boolean = true
+    var openResult: OpenImageResult = OpenImageResult.Cancelled,
+    var saveResult: ImageOperationResult = ImageOperationResult.Success
 ) : ImageFileService {
 
     var directoryToReport: File? = null
@@ -64,10 +66,10 @@ class FakeImageFileService(
     override fun openImage(
         initialDirectory: File?,
         onDirectorySelected: (File) -> Unit
-    ): ImageBitmap? {
+    ): OpenImageResult {
         lastOpenInitialDirectory = initialDirectory
         directoryToReport?.let(onDirectorySelected)
-        return imageToOpen
+        return openResult
     }
 
     override fun saveImage(
@@ -78,7 +80,7 @@ class FakeImageFileService(
         unit: LengthUnit,
         initialDirectory: File?,
         onDirectorySelected: (File) -> Unit
-    ): Boolean {
+    ): ImageOperationResult {
         lastSaveInitialDirectory = initialDirectory
         directoryToReport?.let(onDirectorySelected)
         saveCalls += 1
@@ -133,7 +135,7 @@ fun photoLoadedSession(
     settingsStore: SettingsStore = FakeSettingsStore()
 ): EditorSession {
     val session = EditorSession(service, settingsStore = settingsStore)
-    service.imageToOpen = testImage()
+    service.openResult = OpenImageResult.Success(testImage())
     session.press("LoadPhotoButton")
     return session
 }

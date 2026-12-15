@@ -6,6 +6,7 @@ import com.ykononenko.controls.ControlRow
 import com.ykononenko.controls.EditorSession
 import com.ykononenko.controls.StateButton
 import com.ykononenko.state.AppState
+import com.ykononenko.state.AppStateGroups
 
 /** Подтверждает вход в режим размерных линий. */
 class ConfirmStartMeasurementButton(
@@ -14,7 +15,7 @@ class ConfirmStartMeasurementButton(
     order: Int = 0
 ) : StateButton(
     title = "Перейти",
-    from = setOf(AppState.RULER_PLACED, AppState.NORTH_PLACED),
+    from = AppStateGroups.CAN_START_MEASUREMENT,
     to = AppState.MEASURING,
     size = size,
     row = row,

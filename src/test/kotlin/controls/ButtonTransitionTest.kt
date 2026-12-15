@@ -40,7 +40,7 @@ class ButtonTransitionTest {
         val service = FakeImageFileService()
         val session = EditorSession(service, settingsStore = FakeSettingsStore())
         val image = testImage()
-        service.imageToOpen = image
+        service.openResult = OpenImageResult.Success(image)
 
         session.press("LoadPhotoButton")
 
@@ -50,7 +50,7 @@ class ButtonTransitionTest {
 
     @Test
     fun loadPhotoButtonKeepsStateWhenOpenCancelled() {
-        val service = FakeImageFileService(imageToOpen = null)
+        val service = FakeImageFileService(openResult = OpenImageResult.Cancelled)
         val session = EditorSession(service, settingsStore = FakeSettingsStore())
 
         session.press("LoadPhotoButton")
@@ -169,7 +169,7 @@ class ButtonTransitionTest {
 
     @Test
     fun saveImageButtonKeepsStateWhenCancelled() {
-        val service = FakeImageFileService(saveResult = false)
+        val service = FakeImageFileService(saveResult = ImageOperationResult.Cancelled)
         val session = sessionWithRuler(service)
         val state = session.appState
 
@@ -201,7 +201,7 @@ class ButtonTransitionTest {
 
         session.press("AddNorthButton")
 
-        assertTrue(session.showNorthWarning)
+        assertEquals(SessionDialog.NorthArrow, session.visibleDialog)
         assertEquals(state, session.appState)
     }
 
@@ -212,7 +212,7 @@ class ButtonTransitionTest {
 
         session.press("AddNorthButton")
 
-        assertTrue(session.showNorthWarning)
+        assertEquals(SessionDialog.NorthArrow, session.visibleDialog)
         assertEquals(state, session.appState)
     }
 
@@ -226,7 +226,7 @@ class ButtonTransitionTest {
         assertEquals(AppState.NORTH_PLACED, session.appState)
         assertNotNull(session.northArrow)
         assertNull(session.ruler)
-        assertFalse(session.showNorthWarning)
+        assertNull(session.visibleDialog)
     }
 
     @Test
@@ -240,21 +240,21 @@ class ButtonTransitionTest {
         assertEquals(AppState.NORTH_PLACED, session.appState)
         assertNotNull(session.northArrow)
         assertEquals(ruler, session.ruler)
-        assertFalse(session.showNorthWarning)
+        assertNull(session.visibleDialog)
     }
 
     @Test
     fun confirmAddNorthFromPhotoLoadedCreatesArrow() {
         val session = photoLoadedSession()
         session.requestAddNorth()
-        assertTrue(session.showNorthWarning)
+        assertEquals(SessionDialog.NorthArrow, session.visibleDialog)
 
         ConfirmAddNorthButton().action(session)
 
         assertEquals(AppState.NORTH_PLACED, session.appState)
         assertNotNull(session.northArrow)
         assertNull(session.ruler)
-        assertFalse(session.showNorthWarning)
+        assertNull(session.visibleDialog)
     }
 
     @Test
@@ -268,7 +268,7 @@ class ButtonTransitionTest {
         assertEquals(AppState.NORTH_PLACED, session.appState)
         assertEquals(ruler, session.ruler)
         assertNotNull(session.northArrow)
-        assertFalse(session.showNorthWarning)
+        assertNull(session.visibleDialog)
     }
 
     @Test
@@ -316,7 +316,7 @@ class ButtonTransitionTest {
 
         BatchButton().action(session)
 
-        assertTrue(session.showBatchDialog)
+        assertEquals(SessionDialog.Batch, session.visibleDialog)
         assertEquals(state, session.appState)
     }
 
@@ -326,13 +326,13 @@ class ButtonTransitionTest {
 
         session.press("StartMeasurementButton")
 
-        assertTrue(session.showMeasurementModeWarning)
+        assertEquals(SessionDialog.MeasurementMode, session.visibleDialog)
         assertEquals(AppState.RULER_PLACED, session.appState)
 
         ConfirmStartMeasurementButton().action(session)
 
         assertEquals(AppState.MEASURING, session.appState)
-        assertFalse(session.showMeasurementModeWarning)
+        assertNull(session.visibleDialog)
     }
 
     @Test
@@ -341,7 +341,7 @@ class ButtonTransitionTest {
         assertNotNull(session.ruler)
 
         session.press("StartMeasurementButton")
-        assertTrue(session.showMeasurementModeWarning)
+        assertEquals(SessionDialog.MeasurementMode, session.visibleDialog)
         assertEquals(AppState.NORTH_PLACED, session.appState)
 
         ConfirmStartMeasurementButton().action(session)
@@ -357,7 +357,7 @@ class ButtonTransitionTest {
         StartMeasurementButton().action(session)
 
         assertEquals(AppState.NORTH_PLACED, session.appState)
-        assertFalse(session.showMeasurementModeWarning)
+        assertNull(session.visibleDialog)
     }
 
     @Test
@@ -368,7 +368,7 @@ class ButtonTransitionTest {
         session.press("StartMeasurementButton")
 
         assertEquals(AppState.MEASURING, session.appState)
-        assertFalse(session.showMeasurementModeWarning)
+        assertNull(session.visibleDialog)
     }
 
     @Test
@@ -378,14 +378,14 @@ class ButtonTransitionTest {
 
         session.press("DeleteMeasurementButton")
 
-        assertTrue(session.showMeasurementDeleteWarning)
+        assertEquals(SessionDialog.MeasurementDelete, session.visibleDialog)
         assertEquals(Point(1f, 2f), session.measurements.pendingPoint)
         assertEquals(AppState.MEASURING, session.appState)
 
         ConfirmDeleteMeasurementButton().action(session)
 
         assertNull(session.measurements.pendingPoint)
-        assertFalse(session.showMeasurementDeleteWarning)
+        assertNull(session.visibleDialog)
         assertEquals(AppState.MEASURING, session.appState)
     }
 
@@ -397,7 +397,7 @@ class ButtonTransitionTest {
         session.press("DeleteMeasurementButton")
 
         assertTrue(session.measurements.items.isEmpty())
-        assertFalse(session.showMeasurementDeleteWarning)
+        assertNull(session.visibleDialog)
     }
 
     @Test
@@ -422,7 +422,7 @@ class ButtonTransitionTest {
         session.setMeasurementPoint(Point(5f, 6f))
 
         session.press("AddNorthButton")
-        assertTrue(session.showNorthWarning)
+        assertEquals(SessionDialog.NorthArrow, session.visibleDialog)
         assertEquals(AppState.MEASURING, session.appState)
 
         ConfirmAddNorthButton().action(session)
@@ -447,7 +447,7 @@ class ButtonTransitionTest {
 
         BatchButton().action(session)
 
-        assertTrue(session.showBatchDialog)
+        assertEquals(SessionDialog.Batch, session.visibleDialog)
         assertEquals(AppState.MEASURING, session.appState)
     }
 }

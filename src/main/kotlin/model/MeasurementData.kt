@@ -1,14 +1,5 @@
 package com.ykononenko.model
 
-/** Размер шрифта подписи по умолчанию в пикселях. */
-const val DEFAULT_MEASUREMENT_FONT_PX = 16f
-
-/** Минимальный размер шрифта подписи в пикселях. */
-const val MIN_MEASUREMENT_FONT_PX = 8f
-
-/** Максимальный размер шрифта подписи в пикселях. */
-const val MAX_MEASUREMENT_FONT_PX = 48f
-
 /**
  * Цвет размерной линии, её точек и подписи.
  *
@@ -37,31 +28,37 @@ data class Measurement(
     val point1: Point,
     val point2: Point,
     val color: MeasurementColor = MeasurementColor.BLACK,
-    val fontSizePx: Float = DEFAULT_MEASUREMENT_FONT_PX
+    val fontSizePx: Float = MeasurementData.DEFAULT_FONT_PX
 )
 
 /**
  * Состояние режима размерных линий.
  *
  * @property items завершённые линии и их подписи
- * @property pendingPoint временная точка до фиксации
- * @property point1 зафиксированная первая точка до сохранения второй
+ * @property draft черновик текущей пары точек
  */
 data class MeasurementData(
     val items: List<Measurement> = emptyList(),
-    val pendingPoint: Point? = null,
-    val point1: Point? = null
+    val draft: DraftPointPair = DraftPointPair()
 ) {
+
+    /** Временная точка до фиксации. */
+    val pendingPoint: Point?
+        get() = draft.pendingPoint
+
+    /** Зафиксированная первая точка до сохранения второй. */
+    val point1: Point?
+        get() = draft.firstPoint
 
     companion object {
 
         /** Размер шрифта подписи по умолчанию в пикселях. */
-        const val DEFAULT_FONT_PX = DEFAULT_MEASUREMENT_FONT_PX
+        const val DEFAULT_FONT_PX = 16f
 
         /** Минимальный размер шрифта подписи в пикселях. */
-        const val MIN_FONT_PX = MIN_MEASUREMENT_FONT_PX
+        const val MIN_FONT_PX = 8f
 
         /** Максимальный размер шрифта подписи в пикселях. */
-        const val MAX_FONT_PX = MAX_MEASUREMENT_FONT_PX
+        const val MAX_FONT_PX = 48f
     }
 }

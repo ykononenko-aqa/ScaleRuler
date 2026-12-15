@@ -4,7 +4,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.ykononenko.controls.ControlRow
 import com.ykononenko.controls.EditorSession
-import com.ykononenko.controls.StateButton
 import com.ykononenko.state.AppState
 
 /**
@@ -13,11 +12,12 @@ import com.ykononenko.state.AppState
  * @param number номер точки: `1` или `2`
  */
 class SavePointButton(
-    private val number: Int,
+    number: Int,
     size: DpSize = DpSize(180.dp, 48.dp),
     row: ControlRow = ControlRow.PRIMARY,
     order: Int = 30
-) : StateButton(
+) : PointCommitButton(
+    number = number,
     title = if (number == 1) "Сохранить первую точку" else "Сохранить вторую точку",
     from = setOf(
         if (number == 1) AppState.AWAITING_POINT_1 else AppState.AWAITING_POINT_2
@@ -28,6 +28,6 @@ class SavePointButton(
     order = order
 ) {
 
-    override fun perform(session: EditorSession): Boolean =
+    override fun commit(session: EditorSession, number: Int): Boolean =
         session.commitPendingPoint(number)
 }
