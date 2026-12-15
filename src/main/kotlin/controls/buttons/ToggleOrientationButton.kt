@@ -6,7 +6,7 @@ import com.ykononenko.controls.ControlRow
 import com.ykononenko.controls.EditorSession
 import com.ykononenko.controls.StateButton
 import com.ykononenko.model.RulerOrientation
-import com.ykononenko.state.AppState
+import com.ykononenko.state.AppStateGroups
 
 /** Переключает ориентацию линейки. */
 class ToggleOrientationButton(
@@ -15,7 +15,7 @@ class ToggleOrientationButton(
     order: Int = 10
 ) : StateButton(
     title = "↕",
-    from = setOf(AppState.RULER_PLACED, AppState.NORTH_PLACED),
+    from = AppStateGroups.CAN_EDIT_RULER,
     size = size,
     row = row,
     order = order

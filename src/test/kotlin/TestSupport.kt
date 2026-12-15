@@ -7,6 +7,8 @@ import com.ykononenko.controls.ButtonControl
 import com.ykononenko.controls.Control
 import com.ykononenko.controls.EditorSession
 import com.ykononenko.controls.ImageFileService
+import com.ykononenko.controls.ImageOperationResult
+import com.ykononenko.controls.OpenImageResult
 import com.ykononenko.controls.SettingsStore
 import com.ykononenko.controls.buttons.BuildRulerButton
 import com.ykononenko.controls.buttons.ConfirmAddNorthButton
@@ -21,6 +23,7 @@ import com.ykononenko.model.NorthArrowData
 import com.ykononenko.model.Point
 import com.ykononenko.model.RulerData
 import org.jetbrains.skia.Surface
+import java.io.File
 
 fun testImage(width: Int = 200, height: Int = 100): ImageBitmap {
     val surface = Surface.makeRasterN32Premul(width, height)
@@ -32,9 +35,15 @@ fun testImage(width: Int = 200, height: Int = 100): ImageBitmap {
 }
 
 class FakeImageFileService(
-    var imageToOpen: ImageBitmap? = null,
-    var saveResult: Boolean = true
+    var openResult: OpenImageResult = OpenImageResult.Cancelled,
+    var saveResult: ImageOperationResult = ImageOperationResult.Success
 ) : ImageFileService {
+
+    var directoryToReport: File? = null
+    var lastOpenInitialDirectory: File? = null
+        private set
+    var lastSaveInitialDirectory: File? = null
+        private set
 
     var saveCalls: Int = 0
         private set
@@ -54,15 +63,26 @@ class FakeImageFileService(
     var savedMeasurements: List<Measurement> = emptyList()
         private set
 
-    override fun openImage(): ImageBitmap? = imageToOpen
+    override fun openImage(
+        initialDirectory: File?,
+        onDirectorySelected: (File) -> Unit
+    ): OpenImageResult {
+        lastOpenInitialDirectory = initialDirectory
+        directoryToReport?.let(onDirectorySelected)
+        return openResult
+    }
 
     override fun saveImage(
         image: ImageBitmap,
         ruler: RulerData?,
         northArrow: NorthArrowData?,
         measurements: List<Measurement>,
-        unit: LengthUnit
-    ): Boolean {
+        unit: LengthUnit,
+        initialDirectory: File?,
+        onDirectorySelected: (File) -> Unit
+    ): ImageOperationResult {
+        lastSaveInitialDirectory = initialDirectory
+        directoryToReport?.let(onDirectorySelected)
         saveCalls += 1
         savedImage = image
         savedRuler = ruler
@@ -115,7 +135,7 @@ fun photoLoadedSession(
     settingsStore: SettingsStore = FakeSettingsStore()
 ): EditorSession {
     val session = EditorSession(service, settingsStore = settingsStore)
-    service.imageToOpen = testImage()
+    service.openResult = OpenImageResult.Success(testImage())
     session.press("LoadPhotoButton")
     return session
 }

@@ -6,6 +6,7 @@ import com.ykononenko.controls.ControlRow
 import com.ykononenko.controls.EditorSession
 import com.ykononenko.controls.StateButton
 import com.ykononenko.state.AppState
+import com.ykononenko.state.AppStateGroups
 
 /** Переводит приложение в режим размерных линий. */
 class StartMeasurementButton(
@@ -14,7 +15,7 @@ class StartMeasurementButton(
     order: Int = 10
 ) : StateButton(
     title = "Перейти в режим измерений",
-    from = setOf(AppState.RULER_PLACED, AppState.NORTH_PLACED),
+    from = AppStateGroups.CAN_START_MEASUREMENT,
     to = AppState.MEASURING,
     size = size,
     row = row,

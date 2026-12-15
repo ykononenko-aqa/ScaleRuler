@@ -6,7 +6,6 @@ import com.ykononenko.model.MeasurementColor
 import com.ykononenko.model.Point
 import com.ykononenko.model.RulerData
 import org.jetbrains.skia.Canvas as SkiaCanvas
-import org.jetbrains.skia.Color
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.PaintMode
@@ -191,13 +190,13 @@ object MeasurementRenderer {
 
     /** Возвращает Skia-цвет для цвета размерной линии. */
     private fun colorOf(color: MeasurementColor): Int = when (color) {
-        MeasurementColor.BLACK -> Color.makeRGB(0, 0, 0)
-        MeasurementColor.WHITE -> Color.makeRGB(255, 255, 255)
+        MeasurementColor.BLACK -> RenderColors.BLACK
+        MeasurementColor.WHITE -> RenderColors.WHITE
     }
 
     /** Возвращает контрастный цвет крестика внутри точки. */
     private fun contrastColorOf(color: MeasurementColor): Int = when (color) {
-        MeasurementColor.BLACK -> Color.makeRGB(255, 255, 255)
-        MeasurementColor.WHITE -> Color.makeRGB(0, 0, 0)
+        MeasurementColor.BLACK -> RenderColors.WHITE
+        MeasurementColor.WHITE -> RenderColors.BLACK
     }
 }

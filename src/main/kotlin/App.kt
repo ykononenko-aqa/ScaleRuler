@@ -2,14 +2,15 @@ package com.ykononenko
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.AlertDialog
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.ykononenko.controls.EditorSession
-import com.ykononenko.controls.MeasurementDeleteWarning
-import com.ykononenko.controls.MeasurementModeWarning
-import com.ykononenko.controls.NorthArrowWarning
+import com.ykononenko.controls.SessionDialog
 import com.ykononenko.controls.buttons.ConfirmAddNorthButton
 import com.ykononenko.controls.buttons.ConfirmDeleteMeasurementButton
 import com.ykononenko.controls.buttons.ConfirmStartMeasurementButton
@@ -56,37 +57,48 @@ fun App(onExit: () -> Unit = {}) {
             BottomBar(session = session)
         }
 
-        if (NorthArrowWarning.shouldShow(session)) {
-            NorthWarningDialog(
+        when (session.visibleDialog) {
+            SessionDialog.NorthArrow -> NorthWarningDialog(
                 rulerPlaced = session.ruler != null,
                 onConfirm = { confirmAddNorthButton.action(session) },
-                onDismiss = { session.dismissNorthWarning() }
+                onDismiss = { session.dismissDialog() }
             )
-        }
-
-        if (MeasurementModeWarning.shouldShow(session)) {
-            MeasurementModeWarningDialog(
+            SessionDialog.MeasurementMode -> MeasurementModeWarningDialog(
                 onConfirm = { confirmStartMeasurementButton.action(session) },
-                onDismiss = { session.dismissMeasurementModeWarning() }
+                onDismiss = { session.dismissDialog() }
             )
-        }
-
-        if (MeasurementDeleteWarning.shouldShow(session)) {
-            MeasurementDeleteWarningDialog(
+            SessionDialog.MeasurementDelete -> MeasurementDeleteWarningDialog(
                 inProgress = session.measurements.pendingPoint != null ||
                     session.measurements.point1 != null,
                 onConfirm = { confirmDeleteMeasurementButton.action(session) },
-                onDismiss = { session.dismissDeleteMeasurementWarning() }
+                onDismiss = { session.dismissDialog() }
             )
+            SessionDialog.Batch -> {
+                if (session.ruler != null || session.northArrow != null) {
+                    BatchDialog(
+                        ruler = session.ruler,
+                        northArrow = session.northArrow,
+                        measurements = session.measurements.items,
+                        unit = session.unit,
+                        lastDirectory = session.lastDirectory,
+                        onDirectorySelected = session::updateLastDirectory,
+                        onDismiss = { session.dismissBatch() }
+                    )
+                }
+            }
+            null -> Unit
         }
 
-        if (session.showBatchDialog && (session.ruler != null || session.northArrow != null)) {
-            BatchDialog(
-                ruler = session.ruler,
-                northArrow = session.northArrow,
-                measurements = session.measurements.items,
-                unit = session.unit,
-                onDismiss = { session.dismissBatch() }
+        session.lastError?.let { message ->
+            AlertDialog(
+                onDismissRequest = session::dismissError,
+                title = { Text("Ошибка") },
+                text = { Text(message) },
+                confirmButton = {
+                    TextButton(onClick = session::dismissError) {
+                        Text("Закрыть")
+                    }
+                }
             )
         }
     }

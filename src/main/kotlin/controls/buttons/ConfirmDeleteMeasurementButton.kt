@@ -6,6 +6,7 @@ import com.ykononenko.controls.ControlRow
 import com.ykononenko.controls.EditorSession
 import com.ykononenko.controls.StateButton
 import com.ykononenko.state.AppState
+import com.ykononenko.state.AppStateGroups
 
 /** Подтверждает удаление измерения. */
 class ConfirmDeleteMeasurementButton(
@@ -14,7 +15,7 @@ class ConfirmDeleteMeasurementButton(
     order: Int = 0
 ) : StateButton(
     title = "Удалить",
-    from = setOf(AppState.MEASURING),
+    from = AppStateGroups.CAN_MEASURE,
     size = size,
     row = row,
     order = order

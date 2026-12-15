@@ -4,8 +4,10 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.ykononenko.controls.ControlRow
 import com.ykononenko.controls.EditorSession
+import com.ykononenko.controls.OpenImageResult
 import com.ykononenko.controls.StateButton
 import com.ykononenko.state.AppState
+import com.ykononenko.state.AppStateGroups
 
 /**
  * Загружает новое фото и сбрасывает предыдущий результат.
@@ -19,7 +21,7 @@ class LoadPhotoButton(
     order: Int = 10
 ) : StateButton(
     title = "Загрузить фото",
-    from = setOf(AppState.IDLE),
+    from = AppStateGroups.CAN_LOAD_PHOTO,
     to = AppState.PHOTO_LOADED,
     size = size,
     row = row,
@@ -28,8 +30,13 @@ class LoadPhotoButton(
 ) {
 
     override fun perform(session: EditorSession): Boolean {
-        val image = session.fileService.openImage() ?: return false
-        session.resetForNewPhoto(image)
-        return true
+        return when (val result = session.openImage()) {
+            is OpenImageResult.Success -> {
+                session.resetForNewPhoto(result.image)
+                true
+            }
+            OpenImageResult.Cancelled,
+            is OpenImageResult.Failure -> false
+        }
     }
 }

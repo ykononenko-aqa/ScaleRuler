@@ -10,6 +10,9 @@ import com.ykononenko.sessionWithPoints
 import com.ykononenko.sessionWithRuler
 import com.ykononenko.sessionWithRulerAndNorth
 import com.ykononenko.controls.buttons.SavePointButton
+import com.ykononenko.controls.fields.SelectControl
+import com.ykononenko.controls.fields.SliderControl
+import com.ykononenko.controls.fields.TextFieldControl
 import com.ykononenko.model.Point
 import com.ykononenko.state.AppState
 import kotlin.test.Test
@@ -187,6 +190,50 @@ class BottomBarModelTest {
         val afterFirstPoint = model.visibleRows(session).flatten()
         assertEquals(1, afterFirstPoint.countNamed("SaveMeasurementPointButton"))
         assertEquals(1, afterFirstPoint.countNamed("DeleteMeasurementButton"))
+    }
+
+    @Test
+    fun visibleRowsHaveUniqueOrdersInEveryState() {
+        val model = BottomBarModel.default()
+        val awaitingPoint2 = awaitingPoint1Session().also { session ->
+            session.setPendingPoint(Point(5f, 5f))
+            SavePointButton(1).action(session)
+        }
+        val sessions = listOf(
+            EditorSession(FakeImageFileService(), settingsStore = FakeSettingsStore()),
+            photoLoadedSession(),
+            awaitingPoint1Session(),
+            awaitingPoint2,
+            sessionWithPoints(),
+            sessionWithRuler(),
+            sessionWithNorth(),
+            measuringSession()
+        )
+
+        sessions.forEach { session ->
+            model.visibleRows(session).forEach { row ->
+                val orders = row.map { it.order }
+                assertEquals(
+                    orders.size,
+                    orders.toSet().size,
+                    "Duplicate order in ${session.appState}: ${row.map { it::class.simpleName }}"
+                )
+            }
+        }
+    }
+
+    @Test
+    fun allDefaultControlsHaveKnownTypes() {
+        val controls = BottomBarModel.default().controls
+
+        assertTrue(
+            controls.all { control ->
+                control is ButtonControl ||
+                    control is TextFieldControl ||
+                    control is SelectControl<*> ||
+                    control is SliderControl
+            }
+        )
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.ykononenko.controls.ControlRow
 import com.ykononenko.controls.EditorSession
 import com.ykononenko.controls.StateButton
 import com.ykononenko.state.AppState
+import com.ykononenko.state.AppStateGroups
 
 /** Подтверждает добавление указателя на север. */
 class ConfirmAddNorthButton(
@@ -14,7 +15,7 @@ class ConfirmAddNorthButton(
     order: Int = 0
 ) : StateButton(
     title = "Добавить",
-    from = setOf(AppState.PHOTO_LOADED, AppState.RULER_PLACED, AppState.MEASURING),
+    from = AppStateGroups.CAN_ADD_NORTH,
     to = AppState.NORTH_PLACED,
     size = size,
     row = row,

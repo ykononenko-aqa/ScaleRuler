@@ -9,7 +9,8 @@ import java.util.Properties
 
 /** Пользовательские настройки приложения. */
 data class AppSettings(
-    val suppressWarnings: Boolean = false
+    val suppressWarnings: Boolean = false,
+    val lastDirectory: String? = null
 )
 
 /** Хранилище пользовательских настроек между запусками. */
@@ -36,7 +37,10 @@ class PropertiesSettingsStore(
                 suppressWarnings = properties
                     .getProperty(KEY_SUPPRESS_WARNINGS)
                     ?.toBooleanStrictOrNull()
-                    ?: false
+                    ?: false,
+                lastDirectory = properties
+                    .getProperty(KEY_LAST_DIRECTORY)
+                    ?.takeIf { it.isNotBlank() }
             )
         } catch (_: IOException) {
             AppSettings()
@@ -52,6 +56,7 @@ class PropertiesSettingsStore(
             file.parentFile?.mkdirs()
             val properties = Properties().apply {
                 setProperty(KEY_SUPPRESS_WARNINGS, settings.suppressWarnings.toString())
+                settings.lastDirectory?.let { setProperty(KEY_LAST_DIRECTORY, it) }
             }
             val tempFile = File(file.parentFile, "${file.name}.tmp")
             tempFile.writer(StandardCharsets.UTF_8).use { writer ->
@@ -81,6 +86,7 @@ class PropertiesSettingsStore(
     companion object {
 
         private const val KEY_SUPPRESS_WARNINGS = "suppressWarnings"
+        private const val KEY_LAST_DIRECTORY = "lastDirectory"
 
         private fun defaultSettingsFile(): File {
             val userHome = File(System.getProperty("user.home"))
